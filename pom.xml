@@ -7,13 +7,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.4</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-api-starter</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <packaging>jar</packaging>
 
     <name>springboot-api-starter</name>
@@ -99,6 +99,11 @@
             <version>2.6.0</version>
             <optional>true</optional>
         </dependency>
+        <!--  Email sending - falls back to a log-only NoOp implementation if not configured  -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
         <!-- Rate limiting -->
         <dependency>
             <groupId>com.bucket4j</groupId>
@@ -123,6 +128,13 @@
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        
+        <!-- Jackson 2 compatibility for existing starter classes -->
+		<dependency>
+    		<groupId>org.springframework.boot</groupId>
+    		<artifactId>spring-boot-jackson2</artifactId>
+		</dependency>
+
     </dependencies>
 
     <!-- Publishing to GitHub Packages (update owner/repo) -->

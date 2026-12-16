@@ -101,6 +101,13 @@ public class GlobalExceptionHandler {
                         HttpStatus.NOT_FOUND.value()));
     }
 
+    // ---- Invalid business arguments ----
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<BaseResponse<Object>> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+                .body(BaseResponse.error(ex.getMessage(), HttpStatus.BAD_REQUEST.value()));
+    }
+    
     // ---- Catch-all fallback ----
     @ExceptionHandler(Exception.class)
     public ResponseEntity<BaseResponse<Object>> handleGeneric(Exception ex, HttpServletRequest req) {

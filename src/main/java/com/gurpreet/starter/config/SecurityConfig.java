@@ -24,6 +24,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.filter.CorsFilter;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+
 /**
  * Baseline stateless JWT security chain.
  *
@@ -37,6 +39,7 @@ import org.springframework.web.filter.CorsFilter;
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
+@ConditionalOnBean(UserDetailsService.class)
 public class SecurityConfig {
 
     private final JwtProperties jwtProperties;
@@ -61,8 +64,8 @@ public class SecurityConfig {
     @ConditionalOnMissingBean(DaoAuthenticationProvider.class)
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
                                                               PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        //provider.setUserDetailsService(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }

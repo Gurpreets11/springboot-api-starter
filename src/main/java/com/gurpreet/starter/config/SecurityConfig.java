@@ -22,7 +22,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import com.gurpreet.starter.security.JwtAccessDeniedHandler;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 
@@ -36,17 +40,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
  * Every bean here is @ConditionalOnMissingBean, so a project can override
  * any single piece (e.g. its own SecurityFilterChain) without forking this class.
  */
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @RequiredArgsConstructor
-@ConditionalOnBean(UserDetailsService.class)
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtProperties jwtProperties;
     private final SecurityStarterProperties securityProperties;
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
-    private final CorsFilter corsFilter;
 
     @Bean
     @ConditionalOnMissingBean(PasswordEncoder.class)
@@ -55,17 +58,18 @@ public class SecurityConfig {
     }
 
     @Bean
+    @ConditionalOnBean(UserDetailsService.class)
     @ConditionalOnMissingBean(AuthenticationManager.class)
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
     @Bean
+    @ConditionalOnBean(UserDetailsService.class)
     @ConditionalOnMissingBean(DaoAuthenticationProvider.class)
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
                                                               PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        //provider.setUserDetailsService(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
@@ -83,11 +87,30 @@ public class SecurityConfig {
     }
 
     @Bean
+    @ConditionalOnMissingBean(AccessDeniedHandler.class)
+    public AccessDeniedHandler jwtAccessDeniedHandler() {
+        return new JwtAccessDeniedHandler(objectMapper);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(name = "jwtFilterRegistration")
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)
     public SecurityFilterChain filterChain(HttpSecurity http,
                                             JwtAuthenticationEntryPoint entryPoint,
-                                            JwtAuthenticationFilter jwtFilter) throws Exception {
+                                            JwtAuthenticationFilter jwtFilter,
+                                            CorsConfigurationSource corsConfigurationSource,
+                                            AccessDeniedHandler accessDeniedHandler) throws Exception {
 
+        if (!securityProperties.isStateless() && securityProperties.isCsrfDisabled()) {
+            throw new IllegalStateException("CSRF must remain enabled for stateful security");
+        }
         if (securityProperties.isCsrfDisabled()) {
             http.csrf(AbstractHttpConfigurer::disable);
         }
@@ -95,9 +118,8 @@ public class SecurityConfig {
         String[] publicEndpoints = securityProperties.getPublicEndpoints().toArray(new String[0]);
 
         http
-            .cors(cors -> {}) // uses the CorsFilter bean registered below
-            .addFilter(corsFilter)
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
             .sessionManagement(sm -> sm.sessionCreationPolicy(
                     securityProperties.isStateless() ? SessionCreationPolicy.STATELESS : SessionCreationPolicy.IF_REQUIRED))
             .authorizeHttpRequests(auth -> auth

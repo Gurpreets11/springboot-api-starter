@@ -10,7 +10,7 @@ import java.util.List;
  *   starter:
  *     security:
  *       public-endpoints:
- *         - /api/auth/**
+ *         - /api/auth/login
  *         - /swagger-ui/**
  *         - /v3/api-docs/**
  *       stateless: true
@@ -21,7 +21,10 @@ public class SecurityStarterProperties {
 
     /** Endpoints that should NOT require a valid JWT. */
     private List<String> publicEndpoints = List.of(
-            "/api/auth/**",
+            "/api/auth/login",
+            "/api/auth/refresh",
+            "/api/auth/forgot-password",
+            "/api/auth/reset-password",
             "/swagger-ui.html",
             "/swagger-ui/**",
             "/v3/api-docs/**",

@@ -30,7 +30,7 @@ import org.springframework.mail.javamail.JavaMailSender;
  * the gurpreet.starter.* properties you care about.
  */
 @AutoConfiguration
-@ConditionalOnWebApplication
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableConfigurationProperties({
         JwtProperties.class,
         SecurityStarterProperties.class,
@@ -44,10 +44,15 @@ import org.springframework.mail.javamail.JavaMailSender;
         CorsConfig.class,
         SecurityConfig.class,
         GlobalExceptionHandler.class,
-        JwtTokenProvider.class,
         OpenApiConfig.class
 })
 public class StarterAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean(JwtTokenProvider.class)
+    public JwtTokenProvider jwtTokenProvider(JwtProperties properties) {
+        return new JwtTokenProvider(properties);
+    }
 
     @Bean
     @ConditionalOnMissingBean(RequestLoggingFilter.class)
@@ -72,6 +77,7 @@ public class StarterAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(EmailService.class)
+    @ConditionalOnProperty(prefix = "gurpreet.starter.email", name = "enabled", havingValue = "false", matchIfMissing = true)
     public EmailService noOpEmailService() {
         return new NoOpEmailService();
     }

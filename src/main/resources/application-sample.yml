@@ -33,6 +33,25 @@ gurpreet:
         - "https://your-frontend-domain.com"
       allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
       allowed-headers: ["*"]
-      exposed-headers: ["Authorization"]
+      exposed-headers: ["Authorization", "X-Request-Id", "Retry-After"]
       allow-credentials: true
       max-age-seconds: 3600
+
+    rate-limit:
+      enabled: true
+      max-buckets: 10000
+      idle-timeout-seconds: 600
+      capacity: 60
+      refill-tokens: 60
+      refill-duration-seconds: 60
+      strict-capacity: 5
+      strict-refill-tokens: 5
+      strict-refill-duration-seconds: 60
+      strict-paths: [/api/auth/login, /api/auth/register, /api/auth/refresh, /api/auth/forgot-password, /api/auth/reset-password]
+
+    logging:
+      enabled: true
+
+    email:
+      enabled: false
+      from-address: "no-reply@example.com"

@@ -19,7 +19,8 @@ public class LoggingProperties {
 
     private boolean enabled = true;
 
-    /** Careful with this in prod - request bodies may contain passwords/PII. Off by default. */
+    /** Retained for compatibility; request bodies are never logged. */
+    @Deprecated
     private boolean logRequestBody = false;
 
     private List<String> excludePaths = List.of("/actuator/health", "/swagger-ui", "/v3/api-docs");

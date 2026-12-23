@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * gurpreet:
  *   starter:
  *     email:
- *       enabled: false          # false = NoOpEmailService (logs instead of sending) - safe default for dev
+ *       enabled: false          # false = NoOpEmailService (skips delivery) - safe default for dev
  *       from-address: "no-reply@yourapp.com"
  *       from-name: "Your App"
  *

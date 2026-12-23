@@ -1,6 +1,9 @@
 package com.gurpreet.starter.autoconfigure;
 
 import lombok.Data;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Max;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.List;
@@ -33,21 +36,34 @@ import java.util.List;
  * proxy manager at that point if strict global limits matter.
  */
 @Data
+@Validated
 @ConfigurationProperties(prefix = "gurpreet.starter.rate-limit")
 public class RateLimitProperties {
 
     private boolean enabled = true;
 
+    @Positive
+    @Max(1000000)
+    private int maxBuckets = 10000;
+    @Positive
+    private long idleTimeoutSeconds = 600;
+
+    @Positive
     private long capacity = 60;
+    @Positive
     private long refillTokens = 60;
+    @Positive
     private long refillDurationSeconds = 60;
 
     private List<String> excludePaths = List.of("/actuator/health", "/swagger-ui", "/v3/api-docs");
 
     /** Any path starting with one of these gets the stricter limit below - e.g. login/register. */
-    private List<String> strictPaths = List.of("/api/auth/login", "/api/auth/register");
+    private List<String> strictPaths = List.of("/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/refresh");
 
+    @Positive
     private long strictCapacity = 5;
+    @Positive
     private long strictRefillTokens = 5;
+    @Positive
     private long strictRefillDurationSeconds = 60;
 }

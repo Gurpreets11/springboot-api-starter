@@ -8,6 +8,9 @@ import com.gurpreet.starter.email.EmailService;
 import com.gurpreet.starter.email.NoOpEmailService;
 import com.gurpreet.starter.email.SmtpEmailService;
 import com.gurpreet.starter.exception.GlobalExceptionHandler;
+import com.gurpreet.starter.exception.DataIntegrityExceptionHandler;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.context.annotation.Configuration;
 import com.gurpreet.starter.logging.RequestLoggingFilter;
 import com.gurpreet.starter.ratelimit.RateLimitFilter;
 import com.gurpreet.starter.security.JwtTokenProvider;
@@ -43,10 +46,27 @@ import org.springframework.mail.javamail.JavaMailSender;
 @Import({
         CorsConfig.class,
         SecurityConfig.class,
-        GlobalExceptionHandler.class,
         OpenApiConfig.class
 })
 public class StarterAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean(GlobalExceptionHandler.class)
+    @ConditionalOnProperty(prefix = "gurpreet.starter.exception", name = "enabled", matchIfMissing = true)
+    public GlobalExceptionHandler globalExceptionHandler() {
+        return new GlobalExceptionHandler();
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "org.springframework.dao.DataIntegrityViolationException")
+    @ConditionalOnProperty(prefix = "gurpreet.starter.exception", name = "enabled", matchIfMissing = true)
+    static class DatabaseExceptionConfiguration {
+        @Bean
+        @ConditionalOnMissingBean(DataIntegrityExceptionHandler.class)
+        DataIntegrityExceptionHandler dataIntegrityExceptionHandler() {
+            return new DataIntegrityExceptionHandler();
+        }
+    }
 
     @Bean
     @ConditionalOnMissingBean(JwtTokenProvider.class)

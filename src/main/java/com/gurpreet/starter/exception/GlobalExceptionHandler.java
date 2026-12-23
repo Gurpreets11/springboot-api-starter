@@ -5,12 +5,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,12 +16,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
-import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
+import org.springframework.web.ErrorResponse;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.validation.ObjectError;
+import java.util.LinkedHashMap;
+import java.util.Objects;
 
 /**
- * Single place that converts every exception thrown anywhere in the app
+ * Fallback advice that converts MVC exceptions
  * into a consistent BaseResponse<?> JSON body.
  *
  * Consuming projects should NOT need to write their own try/catch blocks
@@ -33,13 +35,13 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestControllerAdvice
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
     // ---- Application/business exceptions ----
     @ExceptionHandler(CustomException.class)
     public ResponseEntity<BaseResponse<Object>> handleCustomException(CustomException ex, HttpServletRequest req) {
-        log.warn("CustomException at [{}]: {}", req.getRequestURI(), ex.getMessage());
+        log.debug("Handled business exception with status {}", ex.getStatus().value());
         return ResponseEntity.status(ex.getStatus())
                 .body(BaseResponse.error(ex.getMessage(), ex.getStatus().value()));
     }
@@ -47,9 +49,14 @@ public class GlobalExceptionHandler {
     // ---- Bean validation on @Valid request bodies ----
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<BaseResponse<Object>> handleValidation(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
-            errors.put(fe.getField(), fe.getDefaultMessage());
+            errors.merge(fe.getField(), Objects.toString(fe.getDefaultMessage(), "Invalid value"),
+                    (first, next) -> first.equals(next) ? first : first + "; " + next);
+        }
+        for (ObjectError error : ex.getBindingResult().getGlobalErrors()) {
+            errors.merge("_global", Objects.toString(error.getDefaultMessage(), "Invalid request"),
+                    (first, next) -> first + "; " + next);
         }
         return ResponseEntity.badRequest()
                 .body(BaseResponse.error("Validation failed", HttpStatus.BAD_REQUEST.value(), errors));
@@ -70,18 +77,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(BaseResponse.error(message, HttpStatus.BAD_REQUEST.value()));
     }
 
-    // ---- DB constraint violations (unique key, FK, etc.) ----
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<BaseResponse<Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
-        log.error("Data integrity violation", ex);
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(BaseResponse.error("Data integrity violation - possibly a duplicate or invalid reference",
-                        HttpStatus.CONFLICT.value()));
-    }
-
     // ---- Spring Security ----
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<BaseResponse<Object>> handleBadCredentials(BadCredentialsException ex) {
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<BaseResponse<Object>> handleBadCredentials(AuthenticationException ex) {
+        if (ex instanceof AuthenticationServiceException) {
+            log.error("Authentication service failure", ex);
+            return ResponseEntity.internalServerError().body(BaseResponse.error("Something went wrong. Please try again later.", 500));
+        }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(BaseResponse.error("Invalid username or password", HttpStatus.UNAUTHORIZED.value()));
     }
@@ -97,7 +99,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoHandlerFoundException.class)
     public ResponseEntity<BaseResponse<Object>> handleNoHandler(NoHandlerFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(BaseResponse.error("No handler found for " + ex.getHttpMethod() + " " + ex.getRequestURL(),
+                .body(BaseResponse.error("Resource not found",
                         HttpStatus.NOT_FOUND.value()));
     }
 
@@ -105,13 +107,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<BaseResponse<Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.badRequest()
-                .body(BaseResponse.error(ex.getMessage(), HttpStatus.BAD_REQUEST.value()));
+                .body(BaseResponse.error("Invalid request argument", HttpStatus.BAD_REQUEST.value()));
     }
     
     // ---- Catch-all fallback ----
     @ExceptionHandler(Exception.class)
     public ResponseEntity<BaseResponse<Object>> handleGeneric(Exception ex, HttpServletRequest req) {
-        log.error("Unhandled exception at [{}]", req.getRequestURI(), ex);
+        if (ex instanceof ErrorResponse error) {
+            int status = error.getStatusCode().value();
+            HttpStatus known = HttpStatus.resolve(status);
+            String message = status >= 500 ? "Something went wrong. Please try again later."
+                    : known != null ? known.getReasonPhrase() : "Request failed";
+            if (status >= 500) log.error("MVC request failed", ex);
+            return ResponseEntity.status(error.getStatusCode()).headers(error.getHeaders())
+                    .body(BaseResponse.error(message, status));
+        }
+        log.error("Unhandled MVC exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(BaseResponse.error("Something went wrong. Please try again later.",
                         HttpStatus.INTERNAL_SERVER_ERROR.value()));

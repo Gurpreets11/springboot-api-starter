@@ -26,7 +26,7 @@ public final class StringUtils {
     }
 
     public static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return value == null || value.isBlank();
     }
 
     public static boolean isNotBlank(String value) {
@@ -38,6 +38,7 @@ public final class StringUtils {
     }
 
     public static String randomAlphanumeric(int length) {
+        if (length < 0) throw new IllegalArgumentException("length must be non-negative");
         StringBuilder sb = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
             sb.append(ALPHANUMERIC.charAt(RANDOM.nextInt(ALPHANUMERIC.length())));
@@ -46,7 +47,10 @@ public final class StringUtils {
     }
 
     public static String mask(String value, int visibleChars) {
-        if (isBlank(value) || value.length() <= visibleChars) return value;
-        return "*".repeat(value.length() - visibleChars) + value.substring(value.length() - visibleChars);
+        if (visibleChars < 0) throw new IllegalArgumentException("visibleChars must be non-negative");
+        if (value == null || value.isEmpty()) return value;
+        int count = value.codePointCount(0, value.length());
+        int hidden = count <= visibleChars ? count : count - visibleChars;
+        return "*".repeat(hidden) + value.substring(value.offsetByCodePoints(0, hidden));
     }
 }

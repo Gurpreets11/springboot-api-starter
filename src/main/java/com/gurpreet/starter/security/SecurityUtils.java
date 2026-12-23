@@ -1,6 +1,7 @@
 package com.gurpreet.starter.security;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Optional;
@@ -18,10 +19,10 @@ public final class SecurityUtils {
     public static Optional<String> getCurrentUsername() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
-                || "anonymousUser".equals(authentication.getPrincipal())) {
+                || authentication instanceof AnonymousAuthenticationToken) {
             return Optional.empty();
         }
-        return Optional.ofNullable(authentication.getName());
+        return Optional.ofNullable(authentication.getName()).filter(name -> !name.isBlank());
     }
 
     public static boolean isAuthenticated() {

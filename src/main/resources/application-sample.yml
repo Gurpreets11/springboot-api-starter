@@ -6,7 +6,7 @@
 gurpreet:
   starter:
     jwt:
-      secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET_AT_LEAST_32_CHARS"
+      secret: "${JWT_SECRET}"
       expiration-ms: 3600000          # 1 hour
       refresh-expiration-ms: 604800000 # 7 days
       header: Authorization

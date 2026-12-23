@@ -17,6 +17,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import io.jsonwebtoken.JwtException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,9 +42,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                      @NonNull FilterChain filterChain) throws ServletException, IOException {
         try {
             String token = resolveToken(request);
-            if (StringUtils.hasText(token) && jwtTokenProvider.validateToken(token)) {
-                String username = jwtTokenProvider.getUsernameFromToken(token);
-                List<String> roles = jwtTokenProvider.getRolesFromToken(token);
+            if (StringUtils.hasText(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
+                var access = jwtTokenProvider.parseAccessToken(token);
+                String username = access.username();
+                List<String> roles = access.roles();
 
                 List<GrantedAuthority> authorities = roles.stream()
                         .map(SimpleGrantedAuthority::new)
@@ -53,9 +55,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
-        } catch (Exception ex) {
+        } catch (JwtException | IllegalArgumentException ex) {
             // Never let a token-parsing error break the filter chain / leak a stack trace to the client.
-            log.debug("Could not set user authentication from JWT: {}", ex.getMessage());
+            log.debug("JWT authentication rejected");
             SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);

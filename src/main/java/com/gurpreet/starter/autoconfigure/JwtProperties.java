@@ -1,6 +1,7 @@
 package com.gurpreet.starter.autoconfigure;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -15,12 +16,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *       header: Authorization
  *       prefix: "Bearer "
  */
-@Data
+@Getter
+@Setter
 @ConfigurationProperties(prefix = "gurpreet.starter.jwt")
 public class JwtProperties {
 
     /** Must be at least 32 characters for HS256. Override per-environment, never commit a real secret. */
-    private String secret = "REPLACE_ME_REPLACE_ME_REPLACE_ME_32CHARS_MIN";
+    private String secret;
 
     private long expirationMs = 3_600_000L;         // 1 hour
     private long refreshExpirationMs = 604_800_000L; // 7 days

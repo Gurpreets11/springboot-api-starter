@@ -13,7 +13,7 @@
 
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-api-starter</artifactId>
-    <version>1.0.1</version>
+    <version>2.0.0-RC1</version>
     <packaging>jar</packaging>
 
     <name>springboot-api-starter</name>
@@ -96,7 +96,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.6.0</version>
+            <version>3.3.0</version>
             <optional>true</optional>
         </dependency>
         <!--  Email sending - falls back to a log-only NoOp implementation if not configured  -->

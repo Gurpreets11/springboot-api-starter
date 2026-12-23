@@ -4,7 +4,7 @@ Reusable Maven library for servlet-based Spring Boot REST APIs. Provides JWT acc
 
 ## Build locally
 
-Java 17 or 21 and Maven are required. The POM currently declares Spring Boot 4.2.0 and library version 1.0.1; dependency compatibility must be verified before release.
+Java 17 or 21 and Maven are required. The POM currently declares Spring Boot 4.2.0 and library version 2.0.0-RC1; dependency compatibility must be verified before release.
 
 ```sh
 mvn clean verify
@@ -13,13 +13,13 @@ mvn install
 
 Use the local build for development only; do not deploy the refactored code under an already published version.
 
-## Consume the library
+## Consume the library (local release candidate)
 
 ```xml
 <dependency>
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-api-starter</artifactId>
-    <version>1.0.1</version>
+    <version>2.0.0-RC1</version>
 </dependency>
 ```
 

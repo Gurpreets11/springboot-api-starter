@@ -19,7 +19,7 @@ Provide users, login/refresh/logout workflows, persistence and permissions. Use 
 
 ## Configuration
 
-Use the [sample YAML](../src/main/resources/application-sample.yml) as the property reference. `gurpreet.starter.exception.enabled=false` disables fallback exception advice. Logging and rate limiting can be disabled with their respective `enabled` properties. Email defaults to disabled. Enable SMTP only with working mail configuration. OpenAPI requires compatible springdoc dependencies; the declared version has not been compatibility-tested. `PageResponse` requires Spring Data Commons in consumers using it.
+Use the [sample YAML](../src/main/resources/application-sample.yml) as the property reference. `gurpreet.starter.exception.enabled=false` disables fallback exception advice. Logging and rate limiting can be disabled with their respective `enabled` properties. Email defaults to disabled. Enable SMTP only with working mail configuration. OpenAPI requires compatible springdoc dependencies; springdoc 3.3.0 is built for Boot 4.2, but consumer runtime compatibility still needs testing. `PageResponse` requires Spring Data Commons in consumers using it.
 
 Rate limits are local to one instance, not distributed. Configure trusted proxy address resolution at the infrastructure/container level; do not trust arbitrary forwarded headers. Restrict Swagger and health endpoints as appropriate. Do not expose secrets or request bodies in logs.
 

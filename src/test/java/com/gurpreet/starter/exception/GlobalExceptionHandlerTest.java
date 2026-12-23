@@ -7,6 +7,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class GlobalExceptionHandlerTest {
@@ -20,7 +23,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test void preservesMethodNotAllowedHeaders() {
-        var response = handler.handleGeneric(new HttpRequestMethodNotSupportedException("POST", new String[]{"GET"}), request);
+        var response = handler.handleGeneric(new HttpRequestMethodNotSupportedException("POST", List.of( "GET")), request);
         assertThat(response.getStatusCode().value()).isEqualTo(405);
         assertThat(response.getHeaders().getAllow()).contains(org.springframework.http.HttpMethod.GET);
     }

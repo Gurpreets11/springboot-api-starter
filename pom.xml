@@ -61,12 +61,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-        <!-- Optional: needed for DataIntegrityViolationException handling in GlobalExceptionHandler -->
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-tx</artifactId>
-            <optional>true</optional>
-        </dependency>
+		<!-- Optional: needed for DataIntegrityViolationException handling in GlobalExceptionHandler -->
+		<dependency>
+    		<groupId>org.springframework</groupId>
+    		<artifactId>spring-tx</artifactId>
+    		<optional>true</optional>
+		</dependency>
         <!-- JWT (JJWT) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -92,7 +92,7 @@
             <artifactId>spring-data-commons</artifactId>
             <optional>true</optional>
         </dependency>
-        <!-- Optional: only activates OpenApiConfig if the consuming project adds this too -->
+ 		<!-- Optional: only activates OpenApiConfig if the consuming project adds this too -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -100,10 +100,10 @@
             <optional>true</optional>
         </dependency>
         <!--  Email sending - falls back to a log-only NoOp implementation if not configured  -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-mail</artifactId>
-        </dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
         <!-- Rate limiting -->
         <dependency>
             <groupId>com.bucket4j</groupId>
@@ -128,12 +128,12 @@
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
-
+        
         <!-- Jackson 2 compatibility for existing starter classes -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-jackson2</artifactId>
-        </dependency>
+		<dependency>
+    		<groupId>org.springframework.boot</groupId>
+    		<artifactId>spring-boot-jackson2</artifactId>
+		</dependency>
 
     </dependencies>
 
@@ -165,6 +165,21 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.13</version>
+                <executions>
+                    <execution>
+                        <goals><goal>prepare-agent</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>coverage-report</id>
+                        <phase>verify</phase>
+                        <goals><goal>report</goal></goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

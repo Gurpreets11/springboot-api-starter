@@ -1,119 +1,42 @@
-# springboot-api-starter
+# Spring Boot API Starter
 
-Reusable Spring Boot starter for `com.gurpreet.starter` projects. Provides, out of the box:
+Reusable Maven library for servlet-based Spring Boot REST APIs. Provides JWT access-token authentication, Spring Security, CORS, response envelopes, exception handling, validation, request logging, local rate limiting and optional SMTP delivery. User persistence and authentication workflows belong to the consuming application or springboot-auth-starter.
 
-- **JWT authentication** — token generation/validation (`JwtTokenProvider`), request filter, custom entry point
-- **Spring Security** — stateless filter chain, wired to your own `UserDetailsService`
-- **CORS** — fully configurable via `application.yml`, no code changes needed per project
-- **Global exception handling** — consistent JSON error shape for validation errors, custom business exceptions, DB constraint violations, 401/403, and any uncaught exception
-- **`BaseResponse<T>` / `PageResponse<T>`** — standard API response envelope
-- **`BaseRequest` / `PageableRequest`** — standard request DTO base classes
-- **Validation helpers** — `@ValidEnum`, `@NotBlankIfPresent`
-- **Common utils** — `DateUtils`, `StringUtils`, `AppConstants`
+## Build locally
 
-Everything is wired via Spring Boot's auto-configuration mechanism
-(`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`),
-so adding this as a dependency is enough — nothing to `@Import` or `@ComponentScan` manually.
+Java 17 or 21 and Maven are required. The POM currently declares Spring Boot 4.2.0 and library version 1.0.1; dependency compatibility must be verified before release.
 
-## 1. Install / publish
-
-```bash
-mvn clean install          # local ~/.m2 use (fastest way to try it in another local project)
-mvn clean deploy           # publish to GitHub Packages / Nexus / Artifactory (see distributionManagement in pom.xml)
+```sh
+mvn clean verify
+mvn install
 ```
 
-## 2. Add as a dependency in your new project
+Use the local build for development only; do not deploy the refactored code under an already published version.
+
+## Consume the library
 
 ```xml
 <dependency>
     <groupId>com.gurpreet.starter</groupId>
     <artifactId>springboot-api-starter</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 
-## 3. Configure `application.yml`
+For GitHub Packages configure the `github` Maven server credentials outside source control and use `https://maven.pkg.github.com/Gurpreets11/springboot-api-starter` as repository URL. Use the actual published version after release.
 
-Copy the block from `src/main/resources/application-sample.yml` into your project and
-set your own JWT secret and allowed CORS origins. **Never commit a real secret** — pull
-it from an environment variable in production:
+Copy relevant settings from [application-sample.yml](src/main/resources/application-sample.yml). Set `JWT_SECRET` to a securely generated random secret of at least 32 UTF-8 bytes. Provide a `UserDetailsService` for username/password authentication. Supply application-specific controllers and persistence. No starter component scan is required.
 
-```yaml
-gurpreet:
-  starter:
-    jwt:
-      secret: ${JWT_SECRET}
-```
+## Configuration and migration
 
-## 4. Provide the one bean the starter needs from you
+See [project documentation](docs/PROJECT_DOCUMENTATION.md) and [migration guide](docs/MIGRATION.md). Review public endpoints, CORS origins, trusted proxy configuration and email delivery before production use.
 
-The starter does NOT know how your users are stored — you supply a `UserDetailsService`:
+## Tests and CI
 
-```java
-@Service
-@RequiredArgsConstructor
-public class CustomUserDetailsService implements UserDetailsService {
+Run `mvn clean verify`. Surefire reports are in `target/surefire-reports`; JaCoCo HTML report is in `target/site/jacoco/index.html`. GitHub Actions verifies Java 17 and 21 and uploads reports. Coverage is reported, not enforced yet. CI does not publish packages.
 
-    private final UserRepository userRepository;
+## Security
 
-    @Override
-    public UserDetails loadUserByUsername(String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+See [SECURITY.md](SECURITY.md). Do not publish until the auth starter migration and consumer integration checks pass.
 
-        return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getUsername())
-                .password(user.getPassword())
-                .authorities(user.getRoles().stream()
-                        .map(r -> "ROLE_" + r.getName())
-                        .toArray(String[]::new))
-                .build();
-    }
-}
-```
-
-That's it — the `SecurityFilterChain`, `JwtAuthenticationFilter`, `PasswordEncoder`,
-`AuthenticationManager`, CORS filter, and `GlobalExceptionHandler` are all auto-registered.
-
-## 5. Write your login endpoint
-
-The starter deliberately does NOT ship a `/api/auth/login` controller (login request/response
-shape differs per project — CRM vs e-commerce vs internal tool). Your controller just needs to:
-
-```java
-@PostMapping("/api/auth/login")
-public ResponseEntity<BaseResponse<String>> login(@RequestBody @Valid LoginRequest req) {
-    Authentication auth = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(req.getUsername(), req.getPassword()));
-    String token = jwtTokenProvider.generateAccessToken(auth);
-    return ResponseEntity.ok(BaseResponse.success(token, "Login successful", 200));
-}
-```
-
-Add `/api/auth/**` to `gurpreet.starter.security.public-endpoints` (already there by default).
-
-## 6. Overriding anything
-
-Every bean in this starter is `@ConditionalOnMissingBean`. If a project needs a custom
-`SecurityFilterChain`, just declare your own `SecurityFilterChain` bean in that project —
-it wins automatically, nothing to delete from the starter.
-
-## Versioning
-
-Use semantic versioning (`MAJOR.MINOR.PATCH`). Bug fixes / non-breaking additions → patch/minor
-bump. Breaking changes to method signatures or property keys → major bump, and note it in
-`CHANGELOG.md`.
-
-## Package structure
-
-```
-com.gurpreet.starter
- ├── autoconfigure   → AutoConfiguration entry point + @ConfigurationProperties
- ├── config          → SecurityConfig, CorsConfig
- ├── security        → JwtTokenProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint, SecurityUtils
- ├── exception       → GlobalExceptionHandler + CustomException hierarchy
- ├── response        → BaseResponse<T>, PageResponse<T>
- ├── request         → BaseRequest, PageableRequest
- ├── validation      → @ValidEnum, @NotBlankIfPresent
- └── util            → DateUtils, StringUtils, AppConstants
-```
+MIT license.

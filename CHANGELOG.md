@@ -7,22 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 ### Added
-- `RateLimitFilter` — in-memory per-IP token bucket rate limiter (Bucket4j), ordered to run before Spring Security's filter chain
-- `RateLimitProperties` — default limit, excluded paths, and a stricter shared limit for `strict-paths` (e.g. `/api/auth/login`, `/api/auth/register`), to slow down brute-force attempts
-- `bucket4j-core` dependency
-- `RequestLoggingFilter` with MDC-based request ID and current-user tracing
-- `LoggingProperties` — toggle logging on/off, exclude specific paths
-- `OpenApiConfig` — Swagger/OpenAPI setup with a working JWT "Authorize" button, activates only if `springdoc-openapi` is on the consuming project's classpath
-- `SwaggerProperties` — per-project title/description/version/contact
-- Sample `logback-spring.xml` with an MDC-aware log pattern
-- `spring-boot-starter-actuator` dependency
+- Typed JWT validation, JSON 403 handler and method security.
+- Unit and auto-configuration context tests, Java 17/21 CI and JaCoCo reporting.
+- Migration guide and security reporting policy.
 
-### Fixed
-- `StarterAutoConfiguration` was missing `JwtTokenProvider` in its `@Import`, causing `UnsatisfiedDependencyException` in every consuming project
-- Default `public-endpoints` was missing `/swagger-ui.html` and `/webjars/**`, causing a 401 on Swagger UI even though `/swagger-ui/**` was public
+### Changed
+- External JWT secret required; legacy untyped tokens rejected.
+- Explicit public endpoints, single CORS source and conditional servlet auto-configuration.
+- Improved exception mapping, bounded rate limiting, safe email and request logging.
+- Pagination capped at 100; improved validation and masking.
 
-### Notes
-- Rate-limit per-path override config deliberately uses a `List<String>` (`strict-paths`) rather than a `Map<String, X>` keyed by path — Spring Boot's YAML binding has a known issue with map keys containing slashes (silently fails to bind, falls back to defaults with no error)
+### Release notes
+- Auth starter refresh integration must be migrated before publishing.
+- Dependency compatibility and full consumer integration remain release gates.
 
 ## [1.0.0] - 2026-09-02
 ### Added
